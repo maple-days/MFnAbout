@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.1] - 2026-12-05
+
+### Added
+- 悬停在链接上时换成手型光标
+- 悬停时用 tooltip 显示完整地址，方便确认点向哪里
+
+### Notes
+- 光标依赖 LWJGL2 的 `Mouse.setNativeCursor`，Cleanroom 用 lwjaxx 模拟；
+  若该实现不支持，代码只记一条 warn 日志并保持默认箭头，不影响点击
+
 ## [1.1.0] - 2026-12-05
 
 ### Added

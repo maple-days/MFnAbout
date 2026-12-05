@@ -9,6 +9,7 @@ import java.awt.Desktop;
 import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -17,6 +18,7 @@ import java.util.List;
  *
  * 行内的 [[文字|url]] 会变成可点击区域，但**外观完全不变**——
  * 样式由编写者用 & 代码决定，这里不画下划线也不改颜色。
+ * 悬停时换成手型光标，并用 tooltip 显示完整地址。
  */
 public class GuiAbout extends GuiScreen {
 
@@ -26,6 +28,9 @@ public class GuiAbout extends GuiScreen {
 
     /** 每帧重建的可点击矩形，坐标是屏幕坐标 */
     private final List<Hit> hits = new ArrayList<Hit>();
+
+    /** 当前悬停的链接地址（null = 没悬停在链接上） */
+    private String hoverUrl;
 
     private int scroll = 0;
     private int panelX, panelY, panelW, panelH;
@@ -86,6 +91,7 @@ public class GuiAbout extends GuiScreen {
         scroll = Math.max(0, Math.min(scroll, Math.max(0, lines.size() - maxLines)));
 
         hits.clear();
+        hoverUrl = null;
         for (int i = 0; i < maxLines && i + scroll < lines.size(); i++) {
             LinkText.Parsed parsed = lines.get(i + scroll);
             int x = panelX + 10;
@@ -97,7 +103,11 @@ public class GuiAbout extends GuiScreen {
             for (LinkText.Link link : parsed.links) {
                 int sx = x + this.fontRenderer.getStringWidth(text.substring(0, link.start));
                 int ex = sx + this.fontRenderer.getStringWidth(text.substring(link.start, link.end));
-                hits.add(new Hit(sx, y - 1, ex, y + this.fontRenderer.FONT_HEIGHT, link.url));
+                Hit hit = new Hit(sx, y - 1, ex, y + this.fontRenderer.FONT_HEIGHT, link.url);
+                hits.add(hit);
+                if (hit.contains(mouseX, mouseY)) {
+                    hoverUrl = link.url;
+                }
             }
         }
 
@@ -108,7 +118,14 @@ public class GuiAbout extends GuiScreen {
                     panelY + panelH - 12, 0xFF707070);
         }
 
+        HandCursor.update(hoverUrl != null);
+
         super.drawScreen(mouseX, mouseY, partialTicks);
+
+        // tooltip 最后画，保证盖在面板和按钮之上
+        if (hoverUrl != null) {
+            this.drawHoveringText(Collections.singletonList(hoverUrl), mouseX, mouseY);
+        }
     }
 
     @Override
@@ -140,6 +157,12 @@ public class GuiAbout extends GuiScreen {
         if (dw != 0) {
             scroll += dw > 0 ? -1 : 1;
         }
+    }
+
+    @Override
+    public void onGuiClosed() {
+        HandCursor.reset();
+        super.onGuiClosed();
     }
 
     @Override
