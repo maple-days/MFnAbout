@@ -118,7 +118,7 @@ public class GuiAbout extends GuiScreen {
                     panelY + panelH - 12, 0xFF707070);
         }
 
-        HandCursor.update(hoverUrl != null);
+        SystemCursor.update(hoverUrl != null);
 
         super.drawScreen(mouseX, mouseY, partialTicks);
 
@@ -161,7 +161,7 @@ public class GuiAbout extends GuiScreen {
 
     @Override
     public void onGuiClosed() {
-        HandCursor.reset();
+        SystemCursor.reset();
         super.onGuiClosed();
     }
 

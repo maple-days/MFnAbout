@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.2] - 2026-12-05
+
+### Changed
+- 手型光标改用 GLFW 的**标准光标**（Windows 上是系统自带的手型），不再自绘像素图
+- 通过反射调用 `glfwCreateStandardCursor` / `glfwSetCursor`，避免把 lwjgl3 变成硬依赖
+
+### Removed
+- 自绘的 32×32 手型光标（比例不如系统光标，且 lwjglxx 本就不提供标准光标）
+
 ## [1.1.1] - 2026-12-05
 
 ### Added
