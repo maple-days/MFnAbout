@@ -5,34 +5,55 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
 import org.lwjgl.input.Mouse;
 
+import java.awt.Desktop;
 import java.io.IOException;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * 富文本界面：每行支持 & 颜色代码，内容超长时可滚轮滚动。
  * 底部一个「好的」按钮返回上一界面。
+ *
+ * 行内的 [[文字|url]] 会变成可点击区域，但**外观完全不变**——
+ * 样式由编写者用 & 代码决定，这里不画下划线也不改颜色。
  */
 public class GuiAbout extends GuiScreen {
 
     private final GuiScreen parent;
-    private final List<String> lines = new ArrayList<String>();
+    private final List<LinkText.Parsed> lines = new ArrayList<LinkText.Parsed>();
     private final String title;
+
+    /** 每帧重建的可点击矩形，坐标是屏幕坐标 */
+    private final List<Hit> hits = new ArrayList<Hit>();
 
     private int scroll = 0;
     private int panelX, panelY, panelW, panelH;
     private int contentTop;
 
-    public GuiAbout(GuiScreen parent) {
-        this.parent = parent;
-        this.title = colorize(AboutConfig.title);
-        for (String line : AboutConfig.body) {
-            this.lines.add(colorize(line));
+    private static final class Hit {
+        final int x1, y1, x2, y2;
+        final String url;
+
+        Hit(int x1, int y1, int x2, int y2, String url) {
+            this.x1 = x1;
+            this.y1 = y1;
+            this.x2 = x2;
+            this.y2 = y2;
+            this.url = url;
+        }
+
+        boolean contains(int mx, int my) {
+            return mx >= x1 && mx <= x2 && my >= y1 && my <= y2;
         }
     }
 
-    private static String colorize(String s) {
-        return s == null ? "" : s.replace('&', '\u00a7');
+    public GuiAbout(GuiScreen parent) {
+        this.parent = parent;
+        this.title = LinkText.colorize(AboutConfig.title);
+        for (String line : AboutConfig.body) {
+            this.lines.add(LinkText.parse(line));
+        }
     }
 
     @Override
@@ -64,9 +85,20 @@ public class GuiAbout extends GuiScreen {
         int maxLines = (panelH - 36) / lineHeight;
         scroll = Math.max(0, Math.min(scroll, Math.max(0, lines.size() - maxLines)));
 
+        hits.clear();
         for (int i = 0; i < maxLines && i + scroll < lines.size(); i++) {
-            this.fontRenderer.drawString(lines.get(i + scroll), panelX + 10,
-                    contentTop + i * lineHeight, 0xE0E0E0);
+            LinkText.Parsed parsed = lines.get(i + scroll);
+            int x = panelX + 10;
+            int y = contentTop + i * lineHeight;
+            String text = LinkText.colorize(parsed.display);
+            this.fontRenderer.drawString(text, x, y, 0xE0E0E0);
+
+            // 记录可点击区间：文字的下标 → 屏幕 x 区间
+            for (LinkText.Link link : parsed.links) {
+                int sx = x + this.fontRenderer.getStringWidth(text.substring(0, link.start));
+                int ex = sx + this.fontRenderer.getStringWidth(text.substring(link.start, link.end));
+                hits.add(new Hit(sx, y - 1, ex, y + this.fontRenderer.FONT_HEIGHT, link.url));
+            }
         }
 
         // 滚动提示
@@ -77,6 +109,28 @@ public class GuiAbout extends GuiScreen {
         }
 
         super.drawScreen(mouseX, mouseY, partialTicks);
+    }
+
+    @Override
+    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+        if (mouseButton == 0) {
+            for (Hit hit : hits) {
+                if (hit.contains(mouseX, mouseY)) {
+                    open(hit.url);
+                    return;
+                }
+            }
+        }
+        super.mouseClicked(mouseX, mouseY, mouseButton);
+    }
+
+    private void open(String url) {
+        try {
+            Desktop.getDesktop().browse(new URI(url));
+        } catch (Throwable t) {
+            // 无桌面环境（服务器 / 精简 JRE）会抛 UnsupportedOperationException
+            MFnAbout.LOGGER.warn("Cannot open link {}: {}", url, t.toString());
+        }
     }
 
     @Override

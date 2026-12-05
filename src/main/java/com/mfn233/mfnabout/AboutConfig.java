@@ -42,14 +42,17 @@ public final class AboutConfig {
         title = cfg.getString("title", "content", "关于",
                 "界面标题；支持 & 颜色代码");
         String[] lines = cfg.getStringList("body", "content", new String[]{
-                "&6MFn's About &7v1.0.0",
+                "&6MFn's About &7v1.1.0",
                 "",
                 "&f这是一个富文本测试界面。",
                 "&a支持颜色代码：&c红 &e黄 &a绿 &9蓝 &d紫 &7灰",
                 "&l也可以加粗&r、&o斜体&r、&n下划线&r。",
                 "",
                 "&7按钮位置与这段文字都在 config/mfnabout.cfg 里改。",
-                "&7默认位置是「退出游戏」右侧，和语言按钮同尺寸。"
+                "&7默认位置是「退出游戏」右侧，和语言按钮同尺寸。",
+                "",
+                "&f链接测试：&9[[点我打开 GitHub|https://github.com/maple-days]]&r &7（只在这一行可点，外观不变）"
+
         }, "界面正文，一行一条；支持 & 颜色代码");
         body.clear();
         for (String line : lines) {
