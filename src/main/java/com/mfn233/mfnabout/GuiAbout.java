@@ -55,6 +55,13 @@ public class GuiAbout extends GuiScreen {
     private String hoverUrl;
 
     private int scroll = 0;
+
+    /** 滚动条拖拽状态 */
+    private boolean dragging;
+    private int dragStartY;
+    private int dragStartScroll;
+    private int barX, barTop, barBottom, barW = 6;
+    private int thumbY, thumbH;
     private int panelX, panelY, panelW, panelH;
     private int contentTop;
     private int maxLines;
@@ -222,6 +229,8 @@ public class GuiAbout extends GuiScreen {
         }
 
         SystemCursor.update(hoverUrl != null);
+        drawScrollBar(mouseX, mouseY);
+
         super.drawScreen(mouseX, mouseY, partialTicks);
 
         if (hoverUrl != null) {
@@ -269,6 +278,22 @@ public class GuiAbout extends GuiScreen {
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+        // 先看滚动条：点滑块开始拖，点轨道直接跳
+        if (mouseButton == 0 && maxScroll() > 0
+                && mouseX >= barX && mouseX <= barX + barW
+                && mouseY >= barTop && mouseY <= barBottom) {
+            if (mouseY >= thumbY && mouseY <= thumbY + thumbH) {
+                dragging = true;
+                dragStartY = mouseY;
+                dragStartScroll = scroll;
+                return;
+            }
+            int travel = (barBottom - barTop) - thumbH;
+            if (travel > 0) {
+                scroll = Math.max(0, Math.min(maxScroll(), (mouseY - barTop) * maxScroll() / travel));
+            }
+            return;
+        }
         if (mouseButton == 0) {
             for (Hit hit : hits) {
                 if (hit.contains(mouseX, mouseY)) {
@@ -278,6 +303,12 @@ public class GuiAbout extends GuiScreen {
             }
         }
         super.mouseClicked(mouseX, mouseY, mouseButton);
+    }
+
+    @Override
+    protected void mouseReleased(int mouseX, int mouseY, int state) {
+        dragging = false;
+        super.mouseReleased(mouseX, mouseY, state);
     }
 
     private void open(String url) {
@@ -295,6 +326,42 @@ public class GuiAbout extends GuiScreen {
         if (dw != 0) {
             scroll += dw > 0 ? -1 : 1;
         }
+    }
+
+
+    /** 原版同款滚动条：黑色轨道 + 灰色滑块，拖动即滚动 */
+    private void drawScrollBar(int mouseX, int mouseY) {
+        int maxScroll = Math.max(0, visual.size() - maxLines);
+        if (maxScroll <= 0) {
+            dragging = false;
+            return;
+        }
+
+        barX = panelX + panelW - barW - 2;
+        barTop = contentTop;
+        barBottom = panelY + panelH - 8;
+        int trackH = barBottom - barTop;
+
+        int contentH = visual.size() * (this.fontRenderer.FONT_HEIGHT + 3);
+        thumbH = Math.max(24, trackH * trackH / Math.max(1, contentH));
+        thumbH = Math.min(thumbH, trackH - 8);
+        int travel = trackH - thumbH;
+        thumbY = barTop + (maxScroll == 0 ? 0 : scroll * travel / maxScroll);
+
+        if (dragging) {
+            int dy = mouseY - dragStartY;
+            scroll = dragStartScroll + (travel == 0 ? 0 : dy * maxScroll / travel);
+            scroll = Math.max(0, Math.min(maxScroll, scroll));
+            thumbY = barTop + (maxScroll == 0 ? 0 : scroll * travel / maxScroll);
+        }
+
+        drawRect(barX, barTop, barX + barW, barBottom, 0xFF000000);
+        drawRect(barX, thumbY, barX + barW, thumbY + thumbH, 0xFF808080);
+        drawRect(barX, thumbY, barX + barW - 1, thumbY + thumbH - 1, 0xFFC0C0C0);
+    }
+
+    private int maxScroll() {
+        return Math.max(0, visual.size() - maxLines);
     }
 
     @Override
